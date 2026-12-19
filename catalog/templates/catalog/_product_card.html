@@ -1,0 +1,67 @@
+<div class="tz-product-card">
+  <div class="tz-product-img-wrap">
+    <a href="{{ product.get_absolute_url }}">
+      {% include 'catalog/_product_image.html' %}
+    </a>
+    {% if product.discount_percentage %}
+    <span class="tz-discount-badge">-{{ product.discount_percentage }}%</span>
+    {% endif %}
+  </div>
+
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+      <span class="text-primary small fw-semibold text-truncate">{{ product.brand.name }}</span>
+      <span class="badge tz-cat-badge small text-truncate">{{ product.category.name }}</span>
+    </div>
+
+    <h6 class="fw-bold mb-2">
+      <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-white stretched-link-title">
+        {{ product.name }}
+      </a>
+    </h6>
+
+    <div class="d-flex align-items-center gap-2 small mb-2">
+      <span class="text-warning">
+        <i class="bi bi-star-fill"></i>
+      </span>
+      <span class="fw-semibold text-white">{{ product.average_rating|floatformat:1 }}</span>
+      <span class="text-muted">({{ product.total_reviews }})</span>
+      <span class="ms-auto">
+        {% if product.in_stock %}
+        <span class="text-success fw-medium"><i class="bi bi-check-circle-fill me-1"></i>In Stock</span>
+        {% else %}
+        <span class="text-danger fw-medium"><i class="bi bi-x-circle-fill me-1"></i>Out of Stock</span>
+        {% endif %}
+      </span>
+    </div>
+
+    <div class="mt-auto pt-2 border-top border-danger-subtle">
+      <div class="d-flex align-items-baseline gap-2 mb-2">
+        <span class="tz-price-current">&#8377;{{ product.effective_price|floatformat:0 }}</span>
+        {% if product.discount_price %}
+        <span class="tz-price-original">&#8377;{{ product.price|floatformat:0 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="d-flex gap-2">
+        <a href="{{ product.get_absolute_url }}" class="btn btn-primary btn-sm flex-grow-1">
+          View Specs
+        </a>
+        <form action="{% url 'catalog:add_to_compare' product.id %}" method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-outline-primary btn-sm" title="Compare product" aria-label="Compare {{ product.name }}">
+            <i class="bi bi-arrow-left-right"></i>
+          </button>
+        </form>
+        <form action="{% url 'catalog:toggle_wishlist' product.id %}" method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-sm {% if product.id in wishlisted_ids %}btn-danger{% else %}btn-outline-secondary{% endif %}" title="Toggle wishlist" aria-label="Wishlist {{ product.name }}">
+            <i class="bi {% if product.id in wishlisted_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

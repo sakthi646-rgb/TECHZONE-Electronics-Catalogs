@@ -1,0 +1,252 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TECHZONE | Electronics Product Catalog &amp; Comparison{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}?v=20261219k" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var isHome = window.location.pathname === '/';
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (isHome && !reduced && !sessionStorage.getItem('tz_intro_seen')) {
+          document.documentElement.classList.add('tz-intro-pending');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% if request.resolver_match.url_name == 'home' %}
+  <!-- Cinematic Opening Intro Layer (shown once per browser session on homepage) -->
+  <div id="tzIntroOverlay" class="tz-intro-overlay" role="dialog" aria-label="TECHZONE Introduction">
+    <div class="tz-intro-content">
+      <div class="tz-intro-logo">
+        <i class="bi bi-cpu-fill tz-intro-icon"></i>
+        <span>TECH<span class="tz-intro-accent">ZONE</span></span>
+      </div>
+      <div class="tz-intro-sweep" aria-hidden="true"></div>
+      <div class="tz-intro-progress-track" aria-hidden="true">
+        <div class="tz-intro-progress-bar"></div>
+      </div>
+      <p class="tz-intro-tagline">TECHNOLOGY &bull; INNOVATION &bull; FUTURE</p>
+    </div>
+    <button type="button" id="tzSkipIntroBtn" class="tz-skip-intro-btn">
+      Skip Intro <i class="bi bi-chevron-right ms-1"></i>
+    </button>
+  </div>
+  <script>
+    (function () {
+      var overlay = document.getElementById('tzIntroOverlay');
+      var skipBtn = document.getElementById('tzSkipIntroBtn');
+      var root = document.documentElement;
+      if (!overlay || !root.classList.contains('tz-intro-pending')) return;
+      var finished = false;
+      function finishIntro() {
+        if (finished) return;
+        finished = true;
+        try { sessionStorage.setItem('tz_intro_seen', '1'); } catch (e) {}
+        var reveal = function () {
+          root.classList.remove('tz-intro-pending');
+          root.classList.add('tz-intro-leaving', 'tz-intro-reveal');
+          window.setTimeout(function () {
+            root.classList.remove('tz-intro-leaving');
+          }, 560);
+        };
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(reveal);
+        } else {
+          reveal();
+        }
+      }
+      var timer = window.setTimeout(finishIntro, 2400);
+      if (skipBtn) {
+        skipBtn.addEventListener('click', function () {
+          window.clearTimeout(timer);
+          finishIntro();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !finished) {
+          window.clearTimeout(timer);
+          finishIntro();
+        }
+      });
+    })();
+  </script>
+  {% endif %}
+  <nav class="navbar navbar-expand-lg navbar-dark tz-navbar sticky-top py-2">
+    <div class="container">
+      <div class="tz-nav-grid">
+        <!-- Column 1: Brand -->
+        <div class="tz-brand-wrap">
+          <a class="navbar-brand tz-brand d-flex align-items-center gap-2 m-0" href="{% url 'catalog:home' %}">
+            <i class="bi bi-cpu-fill text-primary"></i>
+            <span>TECH<span>ZONE</span></span>
+          </a>
+          <button class="navbar-toggler border-danger-subtle" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+        </div>
+
+        <!-- Column 2 & 3 inside collapse -->
+        <div class="collapse navbar-collapse tz-nav-collapse" id="mainNavbar">
+          <!-- Column 2: Navigation & 3-Column Category Dropdown -->
+          <ul class="navbar-nav mx-lg-auto mb-2 mb-lg-0 gap-lg-1 justify-content-lg-center">
+            <li class="nav-item">
+              <a class="nav-link tz-nav-link" href="{% url 'catalog:home' %}">Home</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link tz-nav-link" href="{% url 'catalog:product_list' %}">Catalog</a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link tz-nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Categories
+              </a>
+              <div class="dropdown-menu tz-mega-menu dropdown-menu-dark">
+                <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom border-danger-subtle">
+                  <span class="small fw-semibold text-uppercase text-muted">Browse All Categories</span>
+                  <a href="{% url 'catalog:product_list' %}" class="small text-decoration-none">View All &rarr;</a>
+                </div>
+                <div class="tz-mega-grid">
+                  {% for cat in nav_categories %}
+                  <a class="tz-mega-item" href="{% url 'catalog:product_list' %}?category={{ cat.slug }}">
+                    <i class="bi {{ cat.icon|default:'bi-cpu' }}"></i>
+                    <span class="text-truncate">{{ cat.name }}</span>
+                  </a>
+                  {% endfor %}
+                </div>
+              </div>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link tz-nav-link" href="{% url 'catalog:compare' %}">
+                Compare
+                {% if compare_count %}
+                <span class="badge bg-primary rounded-pill ms-1">{{ compare_count }}</span>
+                {% endif %}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link tz-nav-link" href="{% url 'catalog:wishlist' %}">
+                Wishlist
+                {% if wishlist_count %}
+                <span class="badge bg-primary rounded-pill ms-1">{{ wishlist_count }}</span>
+                {% endif %}
+              </a>
+            </li>
+            {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link tz-nav-link" href="{% url 'catalog:price_alerts' %}">Alerts</a>
+            </li>
+            {% endif %}
+          </ul>
+
+          <!-- Column 3: Search & Account Actions -->
+          <div class="d-flex flex-column flex-lg-row align-items-stretch align-items-lg-center gap-2 justify-content-lg-end">
+            <form class="d-flex" role="search" action="{% url 'catalog:product_list' %}" method="get">
+              <div class="input-group input-group-sm">
+                <input class="form-control tz-search-input" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search models, specs..." aria-label="Search">
+                <button class="btn btn-primary" type="submit" aria-label="Submit search">
+                  <i class="bi bi-search"></i>
+                </button>
+              </div>
+            </form>
+
+            <div class="d-flex align-items-center gap-2">
+              {% if user.is_authenticated %}
+                <span class="text-light small d-none d-xl-inline text-nowrap">
+                  <i class="bi bi-person-circle text-primary me-1"></i>{{ user.username }}
+                </span>
+                {% if user.is_staff %}
+                <a href="/admin/" class="btn btn-outline-primary btn-sm">Admin</a>
+                {% endif %}
+                <form action="{% url 'catalog:logout' %}" method="post" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                </form>
+              {% else %}
+                <a href="{% url 'catalog:login' %}" class="btn btn-outline-light btn-sm">Login</a>
+                <a href="{% url 'catalog:register' %}" class="btn btn-primary btn-sm">Register</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  {% if messages %}
+  <div class="container mt-3">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="tz-footer py-5 mt-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="tz-brand mb-2">TECH<span>ZONE</span></div>
+          <p class="small mb-2">
+            Electronics Product Catalog, Specification Comparison &amp; Price Tracking Platform.
+          </p>
+          <p class="small text-muted mb-0">
+            Note: Sample catalog entries and INR prices are demonstration data for internship project PY-EC-005.
+          </p>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="text-white fw-semibold mb-3">Catalog</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="{% url 'catalog:product_list' %}">All Products</a></li>
+            <li><a href="{% url 'catalog:compare' %}">Compare Specs</a></li>
+            <li><a href="{% url 'catalog:product_list' %}?sort=discount">Best Deals</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h6 class="text-white fw-semibold mb-3">Account</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="{% url 'catalog:wishlist' %}">My Wishlist</a></li>
+            {% if user.is_authenticated %}
+            <li><a href="{% url 'catalog:price_alerts' %}">Price Alerts</a></li>
+            {% else %}
+            <li><a href="{% url 'catalog:login' %}">Sign In</a></li>
+            <li><a href="{% url 'catalog:register' %}">Create Account</a></li>
+            {% endif %}
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h6 class="text-white fw-semibold mb-3">Developer API</h6>
+          <ul class="list-unstyled small d-grid gap-2">
+            <li><a href="{% url 'catalog:api_product_list' %}">Products JSON API</a></li>
+            <li><a href="{% url 'catalog:api_category_list' %}">Categories API</a></li>
+            <li><a href="{% url 'catalog:api_brand_list' %}">Brands API</a></li>
+          </ul>
+        </div>
+      </div>
+      <hr class="border-danger-subtle my-4">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center small">
+        <span>&copy; 2026 TECHZONE Electronics Catalog.</span>
+        <span>Built with Django, DRF, MySQL &amp; Bootstrap 5</span>
+      </div>
+    </div>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script defer src="{% static 'js/main.js' %}?v=20261219k"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

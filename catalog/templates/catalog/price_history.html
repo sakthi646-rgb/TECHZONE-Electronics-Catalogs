@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Price Tracking: {{ product.name }} | TECHZONE{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Price Tracking</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Price Tracking &amp; History</h1>
+      <p class="text-muted small mb-0">{{ product.brand.name }} {{ product.name }}</p>
+    </div>
+    <a href="{{ product.get_absolute_url }}" class="btn btn-outline-dark btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back to Product
+    </a>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card tz-card shadow-sm p-3 h-100">
+        <div class="small text-muted">Current Price</div>
+        <div class="h4 fw-bold text-white mb-0">&#8377;{{ price_stats.current_price|floatformat:2 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card tz-card shadow-sm p-3 h-100">
+        <div class="small text-muted">Previous Price</div>
+        <div class="h4 fw-bold text-secondary mb-0">&#8377;{{ price_stats.previous_price|floatformat:2 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card tz-card shadow-sm p-3 h-100">
+        <div class="small text-muted">Lowest Recorded</div>
+        <div class="h4 fw-bold text-success mb-0">&#8377;{{ price_stats.lowest_price|floatformat:2 }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card tz-card shadow-sm p-3 h-100">
+        <div class="small text-muted">Price Change</div>
+        <div class="h4 fw-bold mb-0 {% if price_stats.price_change_pct < 0 %}text-success{% elif price_stats.price_change_pct > 0 %}text-danger{% else %}text-white{% endif %}">
+          {% if price_stats.price_change_pct > 0 %}+{% endif %}{{ price_stats.price_change_pct }}%
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card tz-card shadow-sm rounded-3 mb-4">
+        <div class="card-header py-3">
+          <h5 class="fw-bold mb-0"><i class="bi bi-graph-up me-2 text-primary"></i>Historical Price Chart</h5>
+        </div>
+        <div class="card-body">
+          <canvas id="fullPriceChart" height="140"></canvas>
+        </div>
+      </div>
+
+      <div class="card tz-card shadow-sm rounded-3">
+        <div class="card-header py-3">
+          <h5 class="fw-bold mb-0">Recorded Price Snapshots</h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Changed At</th>
+                <th>Previous Price</th>
+                <th>New Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in price_stats.history %}
+              <tr>
+                <td>{{ item.changed_at|date:"d M Y, H:i" }}</td>
+                <td>&#8377;{{ item.old_price|floatformat:2 }}</td>
+                <td class="fw-bold">&#8377;{{ item.new_price|floatformat:2 }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="3" class="text-center text-muted py-3">No price history recorded yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card tz-card shadow-sm rounded-3">
+        <div class="card-header py-3">
+          <h5 class="fw-bold mb-0 fs-6"><i class="bi bi-bell-fill text-primary me-2"></i>Target Price Alert</h5>
+        </div>
+        <div class="card-body p-4">
+          {% if user.is_authenticated %}
+          <p class="small text-muted">
+            Get notified when <strong>{{ product.name }}</strong> drops to or below your target price.
+          </p>
+          <form action="{% url 'catalog:create_price_alert' product.slug %}" method="post" class="d-grid gap-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div>
+              <label class="form-label small fw-semibold">Target Price (INR)</label>
+              {{ price_alert_form.target_price }}
+            </div>
+            <button type="submit" class="btn btn-primary">
+              {% if user_alert %}Update Price Alert{% else %}Create Price Alert{% endif %}
+            </button>
+          </form>
+          {% if user_alert %}
+          <div class="alert alert-info small mt-3 mb-0">
+            Active alert set at <strong>&#8377;{{ user_alert.target_price|floatformat:2 }}</strong>.
+          </div>
+          {% endif %}
+          {% else %}
+          <p class="small text-muted mb-3">Sign in to configure automated price drop alerts for this product.</p>
+          <a href="{% url 'catalog:login' %}?next={{ request.path }}" class="btn btn-primary w-100">Login to Set Alert</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ price_stats.chart_labels|json_script:"full-chart-labels" }}
+{{ price_stats.chart_prices|json_script:"full-chart-values" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ctx = document.getElementById('fullPriceChart');
+  if (!ctx) return;
+  const labels = JSON.parse(document.getElementById('full-chart-labels').textContent);
+  const values = JSON.parse(document.getElementById('full-chart-values').textContent);
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Effective Price (INR)',
+        data: values,
+        borderColor: '#ef4444',
+        backgroundColor: 'rgba(220, 38, 38, 0.2)',
+        fill: true,
+        tension: 0.25,
+        pointRadius: 5,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#ef4444'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#e2e8f0' } } },
+      scales: {
+        x: {
+          ticks: { color: '#94a3b8' },
+          grid: { color: 'rgba(255, 255, 255, 0.06)' }
+        },
+        y: {
+          grid: { color: 'rgba(255, 255, 255, 0.06)' },
+          ticks: {
+            color: '#94a3b8',
+            callback: (v) => '₹' + v.toLocaleString('en-IN')
+          }
+        }
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Register | TECHZONE{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card tz-card shadow-sm rounded-3">
+        <div class="card-body p-4">
+          <h1 class="h4 fw-bold mb-1 text-center">Create TECHZONE Account</h1>
+          <p class="text-muted small text-center mb-4">Join to save products, post reviews, and track price drops.</p>
+
+          <form method="post" class="d-grid gap-3">
+            {% csrf_token %}
+            {% for field in form %}
+            <div>
+              <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}
+              <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+              {% endif %}
+              {% if field.help_text %}
+              <div class="form-text small">{{ field.help_text|safe }}</div>
+              {% endif %}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary w-100">Create Account</button>
+          </form>
+
+          <div class="text-center small mt-3">
+            Already have an account? <a href="{% url 'catalog:login' %}">Sign in</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

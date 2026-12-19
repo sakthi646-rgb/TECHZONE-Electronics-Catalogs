@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Product Catalog | TECHZONE{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Electronics Catalog</h1>
+      <p class="text-muted small mb-0">
+        Showing {{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }}
+        {% if current_filters.q %} for "{{ current_filters.q }}"{% endif %}
+      </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-primary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#catalogFiltersDrawer" aria-controls="catalogFiltersDrawer">
+        <i class="bi bi-sliders me-1"></i>Filters
+      </button>
+      {% if compare_count %}
+      <a href="{% url 'catalog:compare' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-arrow-left-right me-1"></i>Compare Selected ({{ compare_count }}/4)
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Filter Sidebar (Desktop) / Collapsible Drawer (Tablet & Mobile) -->
+    <aside class="col-lg-3">
+      <div class="offcanvas-lg offcanvas-start tz-filter-drawer rounded-lg-3" tabindex="-1" id="catalogFiltersDrawer" aria-labelledby="catalogFiltersLabel">
+        <div class="offcanvas-header border-bottom border-danger-subtle">
+          <h5 class="offcanvas-title fw-bold fs-6" id="catalogFiltersLabel">
+            <i class="bi bi-sliders me-2 text-primary"></i>Catalog Filters
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#catalogFiltersDrawer" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+          <div class="card tz-card shadow-sm rounded-3 w-100">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-danger-subtle">
+                <h5 class="fw-bold mb-0 fs-6 d-none d-lg-block"><i class="bi bi-sliders me-2 text-primary"></i>Filters</h5>
+                <span class="small text-muted d-lg-none">Refine results</span>
+                <a href="{% url 'catalog:product_list' %}" class="small text-decoration-none">Reset</a>
+              </div>
+
+              <form method="get" action="{% url 'catalog:product_list' %}" class="d-grid gap-3">
+                <div>
+                  <label class="form-label small fw-semibold" for="filterSearch">Search</label>
+                  <input type="text" class="form-control form-control-sm" id="filterSearch" name="q" value="{{ current_filters.q }}" placeholder="Name, brand, CPU...">
+                </div>
+
+                <div>
+                  <label class="form-label small fw-semibold" for="filterCategory">Category</label>
+                  <select class="form-select form-select-sm" id="filterCategory" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.slug }}" {% if current_filters.category == cat.slug %}selected{% endif %}>
+                      {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="form-label small fw-semibold" for="filterBrand">Brand</label>
+                  <select class="form-select form-select-sm" id="filterBrand" name="brand">
+                    <option value="">All Brands</option>
+                    {% for brand in brands %}
+                    <option value="{{ brand.slug }}" {% if current_filters.brand == brand.slug %}selected{% endif %}>
+                      {{ brand.name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold" for="filterMinPrice">Min (&#8377;)</label>
+                    <input type="number" class="form-control form-control-sm" id="filterMinPrice" name="min_price" value="{{ current_filters.min_price }}" min="0" placeholder="0">
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold" for="filterMaxPrice">Max (&#8377;)</label>
+                    <input type="number" class="form-control form-control-sm" id="filterMaxPrice" name="max_price" value="{{ current_filters.max_price }}" min="0" placeholder="300000">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="form-label small fw-semibold" for="filterSort">Sort By</label>
+                  <select class="form-select form-select-sm" id="filterSort" name="sort">
+                    <option value="newest" {% if current_filters.sort == 'newest' %}selected{% endif %}>Recently Added</option>
+                    <option value="price_asc" {% if current_filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                    <option value="price_desc" {% if current_filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                    <option value="rating_desc" {% if current_filters.sort == 'rating_desc' %}selected{% endif %}>Highest Rated</option>
+                    <option value="discount" {% if current_filters.sort == 'discount' %}selected{% endif %}>Biggest Savings</option>
+                  </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm w-100 py-2">
+                  <i class="bi bi-funnel me-1"></i>Apply Filters
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Product Grid -->
+    <div class="col-lg-9">
+      {% if products %}
+      <div class="row g-4">
+        {% for product in products %}
+        <div class="col-12 col-sm-6 col-md-4 col-lg-6 col-xl-4 col-xxl-3">
+          {% include 'catalog/_product_card.html' %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if is_paginated %}
+      <nav class="mt-4" aria-label="Catalog pagination">
+        <ul class="pagination justify-content-center">
+          {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ current_filters.q }}&category={{ current_filters.category }}&brand={{ current_filters.brand }}&min_price={{ current_filters.min_price }}&max_price={{ current_filters.max_price }}&sort={{ current_filters.sort }}">Previous</a>
+          </li>
+          {% endif %}
+
+          {% for num in paginator.page_range %}
+          <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+            <a class="page-link" href="?page={{ num }}&q={{ current_filters.q }}&category={{ current_filters.category }}&brand={{ current_filters.brand }}&min_price={{ current_filters.min_price }}&max_price={{ current_filters.max_price }}&sort={{ current_filters.sort }}">{{ num }}</a>
+          </li>
+          {% endfor %}
+
+          {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ current_filters.q }}&category={{ current_filters.category }}&brand={{ current_filters.brand }}&min_price={{ current_filters.min_price }}&max_price={{ current_filters.max_price }}&sort={{ current_filters.sort }}">Next</a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+      {% else %}
+      <div class="card tz-card shadow-sm p-5 text-center">
+        <i class="bi bi-search fs-1 text-muted mb-3"></i>
+        <h5 class="fw-bold">No matching products found</h5>
+        <p class="text-muted small mb-3">Try adjusting your search query, price range, or category filters.</p>
+        <div>
+          <a href="{% url 'catalog:product_list' %}" class="btn btn-primary btn-sm">Clear All Filters</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

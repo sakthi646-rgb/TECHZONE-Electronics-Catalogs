@@ -1,0 +1,30 @@
+{% if product.display_image %}
+<img
+  {% if img_id %}id="{{ img_id }}"{% endif %}
+  src="{{ product.display_image.url }}"
+  class="{{ img_class|default:'product-image' }}"
+  {% if img_style %}style="{{ img_style }}"{% endif %}
+  alt="{{ product.name }}"
+  loading="lazy"
+  onerror="this.classList.add('d-none'); if (this.nextElementSibling) { this.nextElementSibling.classList.remove('d-none'); }"
+>
+<div
+  class="tz-category-placeholder {{ placeholder_class|default:'' }} d-none"
+  {% if placeholder_style %}style="{{ placeholder_style }}"{% endif %}
+  role="img"
+  aria-label="{{ product.placeholder_meta.1 }} placeholder for {{ product.name }}"
+>
+  <i class="bi {{ product.placeholder_meta.0 }} tz-placeholder-icon"></i>
+  <span class="tz-placeholder-label">{{ product.placeholder_meta.1 }}</span>
+</div>
+{% else %}
+<div
+  class="tz-category-placeholder {{ placeholder_class|default:'' }}"
+  {% if placeholder_style %}style="{{ placeholder_style }}"{% endif %}
+  role="img"
+  aria-label="{{ product.placeholder_meta.1 }} placeholder for {{ product.name }}"
+>
+  <i class="bi {{ product.placeholder_meta.0 }} tz-placeholder-icon"></i>
+  <span class="tz-placeholder-label">{{ product.placeholder_meta.1 }}</span>
+</div>
+{% endif %}
