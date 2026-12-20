@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}My Wishlist | TECHZONE{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">My Wishlist</h1>
+      <p class="text-muted small mb-0">{{ wishlist_items|length }} saved product{{ wishlist_items|length|pluralize }}</p>
+    </div>
+    <a href="{% url 'catalog:product_list' %}" class="btn btn-outline-primary btn-sm">Continue Browsing</a>
+  </div>
+
+  {% if wishlist_items %}
+  <div class="row g-4">
+    {% for item in wishlist_items %}
+    <div class="col-sm-6 col-lg-3">
+      <div class="tz-product-card">
+        <div class="tz-product-img-wrap">
+          <a href="{{ item.product.get_absolute_url }}">
+            {% if item.product.image %}
+            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+            {% endif %}
+          </a>
+        </div>
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <div class="small text-primary fw-semibold">{{ item.product.brand.name }}</div>
+          <h6 class="fw-bold mb-2">
+            <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none text-dark">
+              {{ item.product.name }}
+            </a>
+          </h6>
+          <div class="mt-auto pt-2 border-top">
+            <div class="tz-price-current mb-2">&#8377;{{ item.product.effective_price|floatformat:0 }}</div>
+            <div class="d-flex gap-2">
+              <a href="{{ item.product.get_absolute_url }}" class="btn btn-dark btn-sm flex-grow-1">View</a>
+              <form action="{% url 'catalog:add_to_compare' item.product.id %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'catalog:wishlist' %}">
+                <button type="submit" class="btn btn-outline-primary btn-sm" title="Compare">
+                  <i class="bi bi-arrow-left-right"></i>
+                </button>
+              </form>
+              <form action="{% url 'catalog:toggle_wishlist' item.product.id %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'catalog:wishlist' %}">
+                <button type="submit" class="btn btn-outline-danger btn-sm" title="Remove">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card border-0 shadow-sm p-5 text-center">
+    <i class="bi bi-heart fs-1 text-danger mb-3"></i>
+    <h5 class="fw-bold">Your wishlist is empty</h5>
+    <p class="text-muted small mb-3">Save your favorite laptops, phones, and accessories here to track them easily.</p>
+    <div>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-primary btn-sm">Explore Catalog</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+<div class="tz-product-card">
+  <div class="tz-product-img-wrap">
+    <a href="{{ product.get_absolute_url }}">
+      {% if product.image %}
+      <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+      {% else %}
+      <div class="d-flex align-items-center justify-content-center h-100 text-secondary">
+        <i class="bi bi-image fs-1"></i>
+      </div>
+      {% endif %}
+    </a>
+    {% if product.discount_percentage %}
+    <span class="tz-discount-badge">-{{ product.discount_percentage }}%</span>
+    {% endif %}
+  </div>
+
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <span class="text-primary small fw-semibold">{{ product.brand.name }}</span>
+      <span class="badge bg-light text-secondary border small">{{ product.category.name }}</span>
+    </div>
+
+    <h6 class="fw-bold mb-2">
+      <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark stretched-link-title">
+        {{ product.name }}
+      </a>
+    </h6>
+
+    <div class="d-flex align-items-center gap-2 small mb-2">
+      <span class="text-warning">
+        <i class="bi bi-star-fill"></i>
+      </span>
+      <span class="fw-semibold">{{ product.average_rating|floatformat:1 }}</span>
+      <span class="text-muted">({{ product.total_reviews }})</span>
+      <span class="ms-auto">
+        {% if product.in_stock %}
+        <span class="text-success fw-medium"><i class="bi bi-check-circle-fill me-1"></i>In Stock</span>
+        {% else %}
+        <span class="text-danger fw-medium"><i class="bi bi-x-circle-fill me-1"></i>Out of Stock</span>
+        {% endif %}
+      </span>
+    </div>
+
+    <div class="mt-auto pt-2 border-top">
+      <div class="d-flex align-items-baseline gap-2 mb-2">
+        <span class="tz-price-current">&#8377;{{ product.effective_price|floatformat:0 }}</span>
+        {% if product.discount_price %}
+        <span class="tz-price-original">&#8377;{{ product.price|floatformat:0 }}</span>
+        {% endif %}
+      </div>
+
+      <div class="d-flex gap-2">
+        <a href="{{ product.get_absolute_url }}" class="btn btn-dark btn-sm flex-grow-1">
+          View Specs
+        </a>
+        <form action="{% url 'catalog:add_to_compare' product.id %}" method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-outline-primary btn-sm" title="Compare product" aria-label="Compare {{ product.name }}">
+            <i class="bi bi-arrow-left-right"></i>
+          </button>
+        </form>
+        {% if user.is_authenticated %}
+        <form action="{% url 'catalog:toggle_wishlist' product.id %}" method="post" class="d-inline">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="btn btn-sm {% if product.id in wishlisted_ids %}btn-danger{% else %}btn-outline-secondary{% endif %}" title="Toggle wishlist" aria-label="Wishlist {{ product.name }}">
+            <i class="bi {% if product.id in wishlisted_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.brand.name }} {{ product.name }} | TECHZONE{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'catalog:product_list' %}">Catalog</a></li>
+      <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="row g-4 mb-5">
+    <!-- Product Gallery -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-dark">
+        {% if product.image %}
+        <img id="mainProductImage" src="{{ product.image.url }}" class="img-fluid w-100" style="max-height: 440px; object-fit: cover;" alt="{{ product.name }}">
+        {% else %}
+        <div class="d-flex align-items-center justify-content-center text-secondary" style="height: 380px;">
+          <i class="bi bi-image display-1"></i>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if product.images.exists %}
+      <div class="d-flex gap-2 mt-2 flex-wrap">
+        {% if product.image %}
+        <button type="button" class="btn p-0 border border-2 border-primary rounded tz-gallery-thumb" data-image-src="{{ product.image.url }}">
+          <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width: 72px; height: 54px; object-fit: cover;" class="rounded">
+        </button>
+        {% endif %}
+        {% for img in product.images.all %}
+        <button type="button" class="btn p-0 border border-2 rounded tz-gallery-thumb" data-image-src="{{ img.image.url }}">
+          <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}" style="width: 72px; height: 54px; object-fit: cover;" class="rounded">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Product Summary -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <a href="{{ product.brand.get_absolute_url }}" class="badge bg-primary text-decoration-none">{{ product.brand.name }}</a>
+            <a href="{{ product.category.get_absolute_url }}" class="badge bg-light text-dark border text-decoration-none">{{ product.category.name }}</a>
+            {% if product.in_stock %}
+            <span class="badge bg-success-subtle text-success ms-auto">In Stock ({{ product.stock }})</span>
+            {% else %}
+            <span class="badge bg-danger-subtle text-danger ms-auto">Out of Stock</span>
+            {% endif %}
+          </div>
+
+          <h1 class="h3 fw-bold mb-2">{{ product.name }}</h1>
+
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="text-warning">
+              {% for i in "12345" %}
+                {% if forloop.counter <= product.average_rating %}
+                <i class="bi bi-star-fill"></i>
+                {% else %}
+                <i class="bi bi-star"></i>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <span class="fw-semibold">{{ product.average_rating|floatformat:1 }} / 5</span>
+            <span class="text-muted small">({{ product.total_reviews }} review{{ product.total_reviews|pluralize }})</span>
+          </div>
+
+          <div class="p-3 bg-light rounded-3 mb-3">
+            <div class="d-flex align-items-baseline gap-3">
+              <span class="h2 fw-bold mb-0 text-dark">&#8377;{{ product.effective_price|floatformat:2 }}</span>
+              {% if product.discount_price %}
+              <span class="text-muted text-decoration-line-through fs-5">&#8377;{{ product.price|floatformat:2 }}</span>
+              <span class="badge bg-primary">Save {{ product.discount_percentage }}%</span>
+              {% endif %}
+            </div>
+            <div class="small text-muted mt-1">
+              Lowest recorded: <strong>&#8377;{{ price_stats.lowest_price|floatformat:2 }}</strong>
+              &middot; <a href="{% url 'catalog:price_history' product.slug %}" class="text-decoration-none">Full Price Tracking</a>
+            </div>
+          </div>
+
+          <p class="text-secondary mb-4">{{ product.description }}</p>
+
+          <!-- Action Buttons -->
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <form action="{% url 'catalog:add_to_compare' product.id %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn {% if in_compare %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                <i class="bi bi-arrow-left-right me-1"></i>
+                {% if in_compare %}In Comparison{% else %}Add to Compare{% endif %}
+              </button>
+            </form>
+
+            {% if user.is_authenticated %}
+            <form action="{% url 'catalog:toggle_wishlist' product.id %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn {% if in_wishlist %}btn-danger{% else %}btn-outline-dark{% endif %}">
+                <i class="bi {% if in_wishlist %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+                {% if in_wishlist %}Wishlisted{% else %}Add to Wishlist{% endif %}
+              </button>
+            </form>
+            {% else %}
+            <a href="{% url 'catalog:login' %}?next={{ request.path }}" class="btn btn-outline-dark">
+              <i class="bi bi-heart me-1"></i>Login for Wishlist
+            </a>
+            {% endif %}
+
+            <a href="{% url 'catalog:price_history' product.slug %}" class="btn btn-outline-secondary">
+              <i class="bi bi-graph-up me-1"></i>Price History
+            </a>
+          </div>
+
+          <!-- Price Drop Alert Form -->
+          <div class="mt-auto border-top pt-3">
+            <h6 class="fw-bold mb-2"><i class="bi bi-bell-fill text-primary me-1"></i>Create Price Drop Alert</h6>
+            {% if user.is_authenticated %}
+            <form action="{% url 'catalog:create_price_alert' product.slug %}" method="post" class="row g-2 align-items-center">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <div class="col-sm-7">
+                {{ price_alert_form.target_price }}
+              </div>
+              <div class="col-sm-5">
+                <button type="submit" class="btn btn-dark w-100">
+                  {% if user_alert %}Update Alert{% else %}Set Alert{% endif %}
+                </button>
+              </div>
+            </form>
+            {% if user_alert %}
+            <div class="small text-success mt-1">
+              Active alert at &#8377;{{ user_alert.target_price|floatformat:2 }}
+            </div>
+            {% endif %}
+            {% else %}
+            <p class="small text-muted mb-0">
+              <a href="{% url 'catalog:login' %}?next={{ request.path }}">Sign in</a> to receive notifications when this product drops below your target price.
+            </p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Technical Specifications & Price Chart -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-header bg-white py-3">
+          <h2 class="h5 fw-bold mb-0"><i class="bi bi-cpu me-2 text-primary"></i>Technical Specifications</h2>
+        </div>
+        <div class="card-body p-0">
+          {% if product.specification %}
+          <table class="table table-striped mb-0 small">
+            <tbody>
+              <tr><th class="ps-3 w-35">Processor</th><td>{{ product.specification.processor|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">RAM</th><td>{{ product.specification.ram|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Storage</th><td>{{ product.specification.storage|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Display</th><td>{{ product.specification.display|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Graphics</th><td>{{ product.specification.graphics|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Battery</th><td>{{ product.specification.battery|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Operating System</th><td>{{ product.specification.operating_system|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Connectivity</th><td>{{ product.specification.connectivity|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Weight</th><td>{{ product.specification.weight|default:"N/A" }}</td></tr>
+              <tr><th class="ps-3">Warranty</th><td>{{ product.specification.warranty|default:"N/A" }}</td></tr>
+            </tbody>
+          </table>
+          {% else %}
+          <div class="p-4 text-muted small">Detailed specifications have not been added for this product yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-3 h-100">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <h2 class="h5 fw-bold mb-0"><i class="bi bi-graph-down-arrow me-2 text-primary"></i>Price History Trend</h2>
+          <a href="{% url 'catalog:price_history' product.slug %}" class="small text-decoration-none">Detailed View &rarr;</a>
+        </div>
+        <div class="card-body">
+          <canvas id="productPriceChart" height="210"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Reviews -->
+  <div class="card border-0 shadow-sm rounded-3 mb-5" id="reviews">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+      <h2 class="h5 fw-bold mb-0"><i class="bi bi-chat-square-text me-2 text-primary"></i>Customer Reviews ({{ product.total_reviews }})</h2>
+      <span class="badge bg-dark">Average: {{ product.average_rating|floatformat:1 }} / 5</span>
+    </div>
+    <div class="card-body p-4">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <h6 class="fw-bold mb-3">
+            {% if user_review %}Edit Your Review{% else %}Write a Review{% endif %}
+          </h6>
+          {% if user.is_authenticated %}
+          <form action="{% url 'catalog:submit_review' product.slug %}" method="post" class="d-grid gap-3">
+            {% csrf_token %}
+            <div>
+              <label class="form-label small fw-semibold">Rating</label>
+              {{ review_form.rating }}
+            </div>
+            <div>
+              <label class="form-label small fw-semibold">Title</label>
+              {{ review_form.title }}
+            </div>
+            <div>
+              <label class="form-label small fw-semibold">Review</label>
+              {{ review_form.comment }}
+            </div>
+            <button type="submit" class="btn btn-primary">
+              {% if user_review %}Update Review{% else %}Submit Review{% endif %}
+            </button>
+          </form>
+          {% if user_review %}
+          <form action="{% url 'catalog:delete_review' user_review.id %}" method="post" class="mt-2">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Delete My Review</button>
+          </form>
+          {% endif %}
+          {% else %}
+          <div class="alert alert-light border small">
+            Please <a href="{% url 'catalog:login' %}?next={{ request.path }}">login</a> to submit a rating and review.
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="col-lg-7">
+          {% if reviews %}
+          <div class="d-grid gap-3">
+            {% for review in reviews %}
+            <div class="border rounded-3 p-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <div>
+                  <span class="fw-bold">{{ review.user.username }}</span>
+                  <span class="text-warning ms-2">
+                    {% for i in "12345" %}
+                      {% if forloop.counter <= review.rating %}
+                      <i class="bi bi-star-fill"></i>
+                      {% else %}
+                      <i class="bi bi-star"></i>
+                      {% endif %}
+                    {% endfor %}
+                  </span>
+                </div>
+                <span class="small text-muted">{{ review.created_at|date:"d M Y" }}</span>
+              </div>
+              {% if review.title %}
+              <div class="fw-semibold small mb-1">{{ review.title }}</div>
+              {% endif %}
+              <p class="small text-secondary mb-0">{{ review.comment }}</p>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">No reviews yet. Be the first to review this product.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ price_stats.chart_labels|json_script:"price-chart-labels" }}
+{{ price_stats.chart_prices|json_script:"price-chart-values" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const ctx = document.getElementById('productPriceChart');
+  if (!ctx) return;
+  const labels = JSON.parse(document.getElementById('price-chart-labels').textContent);
+  const values = JSON.parse(document.getElementById('price-chart-values').textContent);
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Price (INR)',
+        data: values,
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37, 99, 235, 0.12)',
+        fill: true,
+        tension: 0.25,
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          ticks: {
+            callback: (v) => '₹' + v.toLocaleString('en-IN')
+          }
+        }
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

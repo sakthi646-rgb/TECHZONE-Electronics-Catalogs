@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}Compare Products | TECHZONE{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Side-by-Side Product Comparison</h1>
+      <p class="text-muted small mb-0">Compare 2 to 4 products across hardware specifications, price, and ratings.</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+      {% if compared_products|length >= 2 %}
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="toggleOnlyDiffs">
+        <label class="form-check-label small fw-semibold" for="toggleOnlyDiffs">Highlight differences only</label>
+      </div>
+      {% endif %}
+      {% if compared_products %}
+      <form action="{% url 'catalog:clear_compare' %}" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">Clear All</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Quick Add Product to Compare -->
+  <div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-3">
+      <form method="post" action="" id="quickAddCompareForm" class="row g-2 align-items-center">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'catalog:compare' %}">
+        <div class="col-md-9">
+          <select class="form-select form-select-sm" id="compareProductSelect" required>
+            <option value="">Select a product to add to comparison (max 4)...</option>
+            {% for p in all_products %}
+            <option value="{% url 'catalog:add_to_compare' p.id %}">
+              {{ p.brand.name }} {{ p.name }} ({{ p.category.name }} - &#8377;{{ p.effective_price|floatformat:0 }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-primary btn-sm w-100">
+            <i class="bi bi-plus-circle me-1"></i>Add to Compare
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if compared_products %}
+  <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0" id="compareTable">
+        <thead class="table-dark">
+          <tr>
+            <th style="min-width: 180px;">Specification</th>
+            {% for product in compared_products %}
+            <th style="min-width: 220px;" class="text-center p-3">
+              <div class="mb-2">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="rounded" style="height: 90px; object-fit: cover;">
+                {% endif %}
+              </div>
+              <a href="{{ product.get_absolute_url }}" class="text-white text-decoration-none d-block fw-bold mb-1">
+                {{ product.name }}
+              </a>
+              <form action="{% url 'catalog:remove_from_compare' product.id %}" method="post" class="mt-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-light btn-sm py-0 px-2 small">Remove</button>
+              </form>
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in comparison_rows %}
+          <tr data-has-diff="{{ row.has_difference|yesno:'true,false' }}" class="{% if row.has_difference %}tz-compare-diff{% endif %}">
+            <th class="small fw-semibold">
+              {{ row.label }}
+              {% if row.has_difference %}
+              <span class="badge bg-primary-subtle text-primary ms-1">Diff</span>
+              {% endif %}
+            </th>
+            {% for val in row.values %}
+            <td class="small text-center">{{ val }}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card border-0 shadow-sm p-5 text-center">
+    <i class="bi bi-arrow-left-right fs-1 text-primary mb-3"></i>
+    <h5 class="fw-bold">No products selected for comparison</h5>
+    <p class="text-muted small mb-3">Select 2 to 4 products from the dropdown above or from the catalog to compare their specifications side by side.</p>
+    <div>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-primary btn-sm">Browse Catalog</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('quickAddCompareForm');
+  const select = document.getElementById('compareProductSelect');
+  if (form && select) {
+    form.addEventListener('submit', (e) => {
+      if (!select.value) {
+        e.preventDefault();
+        return;
+      }
+      form.action = select.value;
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+
+{% block title %}TECHZONE | Electronics Product Catalog &amp; Comparison{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="tz-hero py-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge tz-hero-badge rounded-pill px-3 py-2 mb-3">
+          <i class="bi bi-lightning-charge-fill me-1"></i> ELECTRONICS CATALOG &amp; PRICE INTELLIGENCE
+        </span>
+        <h1 class="display-5 fw-bold mb-3">
+          Compare Specs, Track Prices &amp; Discover Precision Hardware.
+        </h1>
+        <p class="lead text-secondary mb-4" style="color: #cbd5e1 !important;">
+          Explore laptops, smartphones, monitors, audio gear, and peripherals with side-by-side technical comparisons, historical price charts, and automated price drop alerts.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'catalog:product_list' %}" class="btn btn-primary btn-lg px-4">
+            <i class="bi bi-grid-fill me-2"></i>Browse Catalog
+          </a>
+          <a href="{% url 'catalog:compare' %}" class="btn btn-outline-info btn-lg px-4">
+            <i class="bi bi-arrow-left-right me-2"></i>Compare Products
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card bg-dark border-secondary text-light p-4 rounded-4">
+          <h5 class="fw-bold mb-3 text-info">Platform Capabilities</h5>
+          <ul class="list-unstyled d-grid gap-3 mb-0 small">
+            <li class="d-flex align-items-start gap-2">
+              <i class="bi bi-check2-circle text-info fs-5"></i>
+              <span><strong>Side-by-Side Comparison:</strong> Compare 2–4 devices with automatic specification difference highlighting.</span>
+            </li>
+            <li class="d-flex align-items-start gap-2">
+              <i class="bi bi-graph-down-arrow text-info fs-5"></i>
+              <span><strong>Price History &amp; Alerts:</strong> Monitor historical INR pricing trends and set custom target price alerts.</span>
+            </li>
+            <li class="d-flex align-items-start gap-2">
+              <i class="bi bi-star-half text-info fs-5"></i>
+              <span><strong>Verified Reviews &amp; Wishlist:</strong> Rate hardware, read user reviews, and save favorites to your account.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Electronics Categories -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Browse by Category</h2>
+        <p class="text-muted small mb-0">Select a hardware category to filter the catalog</p>
+      </div>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-outline-dark btn-sm">View All</a>
+    </div>
+
+    <div class="row g-3">
+      {% for cat in categories %}
+      <div class="col-6 col-md-4 col-lg-3">
+        <a href="{{ cat.get_absolute_url }}" class="tz-category-card d-flex align-items-center gap-3 p-3 h-100">
+          <div class="tz-category-icon flex-shrink-0">
+            <i class="bi {{ cat.icon }}"></i>
+          </div>
+          <div>
+            <div class="fw-bold">{{ cat.name }}</div>
+            <div class="small text-muted">{{ cat.product_count }} product{{ cat.product_count|pluralize }}</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Products -->
+{% if featured_products %}
+<section class="py-4 bg-white border-top border-bottom">
+  <div class="container py-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Featured Products</h2>
+        <p class="text-muted small mb-0">Handpicked flagship electronics across categories</p>
+      </div>
+      <a href="{% url 'catalog:product_list' %}" class="btn btn-outline-primary btn-sm">Explore All</a>
+    </div>
+    <div class="row g-4">
+      {% for product in featured_products %}
+      <div class="col-sm-6 col-lg-3">
+        {% include 'catalog/_product_card.html' %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Best Deals -->
+{% if best_deals %}
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Best Deals</h2>
+        <p class="text-muted small mb-0">Top discounts currently available in the catalog</p>
+      </div>
+      <a href="{% url 'catalog:product_list' %}?sort=discount" class="btn btn-outline-primary btn-sm">All Deals</a>
+    </div>
+    <div class="row g-4">
+      {% for product in best_deals %}
+      <div class="col-sm-6 col-lg-3">
+        {% include 'catalog/_product_card.html' %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Trending Products -->
+{% if trending_products %}
+<section class="py-4 bg-white border-top border-bottom">
+  <div class="container py-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Trending &amp; Top Rated</h2>
+        <p class="text-muted small mb-0">Highest rated electronics by the community</p>
+      </div>
+      <a href="{% url 'catalog:product_list' %}?sort=rating_desc" class="btn btn-outline-primary btn-sm">Top Rated</a>
+    </div>
+    <div class="row g-4">
+      {% for product in trending_products %}
+      <div class="col-sm-6 col-lg-3">
+        {% include 'catalog/_product_card.html' %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Recently Added Products -->
+{% if recent_products %}
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Recently Added</h2>
+        <p class="text-muted small mb-0">Latest additions to the TECHZONE catalog</p>
+      </div>
+      <a href="{% url 'catalog:product_list' %}?sort=newest" class="btn btn-outline-primary btn-sm">View Latest</a>
+    </div>
+    <div class="row g-4">
+      {% for product in recent_products %}
+      <div class="col-sm-6 col-lg-3">
+        {% include 'catalog/_product_card.html' %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
